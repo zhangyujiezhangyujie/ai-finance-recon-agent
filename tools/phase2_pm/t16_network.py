@@ -52,8 +52,24 @@ def build_network(rem):
     acts = []
     dummies = []
     lane_start = {}
+    # 传递约简：若紧前 q 已能经另一紧前 p 间接到达，则 q 是重复逻辑，去掉后排程不变
+    direct = {a["id"]: [q for q in a["pred"] if q in ids] for a in rem}
+    anc = {}
+
+    def ancestors(x):
+        if x not in anc:
+            res = set()
+            for q in direct[x]:
+                res.add(q)
+                res |= ancestors(q)
+            anc[x] = res
+        return anc[x]
+
+    reduced = {}
+    for x, ps in direct.items():
+        reduced[x] = [q for q in ps if not any(q in ancestors(p) for p in ps if p != q)]
     for a in sorted(rem, key=lambda x: (x["ES"], LANES.index(x["role"]))):
-        preds = [q for q in a["pred"] if q in ids]
+        preds = reduced[a["id"]]
         same = [q for q in preds if acts and any(v["id"] == q for v in acts)]
         reuse = None
         for q in same:
@@ -180,11 +196,22 @@ def draw(rem, finish, ds):
         if v["TF"] == 0:
             crit_nodes.add(v["from"])
             crit_nodes.add(v["to"])
+    stubs = {}
     for s, e in dummies:
         x1, y1 = pos(s)
         x2, y2 = pos(e)
         bold = s in crit_nodes and e in crit_nodes and abs(nodes[s]["t"] - nodes[e]["t"]) < 1e-6
+        if nodes[s]["lane"] != nodes[e]["lane"] and nodes[s]["lane"] is not None and abs(x2 - x1) > 1.2 * PX:
+            stubs.setdefault(e, []).append(s)
+            continue
         arrow(x1, y1, x2, y2, 3 if bold else 1, dashed=True)
+    for e, srcs in stubs.items():
+        x2, y2 = pos(e)
+        label = "自 " + "、".join(str(number[q]) for q in sorted(srcs, key=lambda q: number[q]))
+        sx = x2 - 22
+        sy = y2 - 58
+        arrow(sx, sy, x2, y2, 1, dashed=True)
+        dr.text((sx - 4, sy), label, font=fs, fill="black", anchor="rm")
     placed = {}
     for v in acts:
         x1, y1 = pos(v["from"])
@@ -269,7 +296,7 @@ def update_docx(tiles, nodes, acts, dummies, number):
             r._r.getparent().remove(r._r)
         runs[0].text = text
 
-    set_text(note, "AOA 采用双代号连通时标网络图：横轴为累计工作日，每个岗位一条泳道并标出负责人；圆圈为事件，编号按发生时间排序；实箭线为有工期的活动，箭线上方为活动编号，下方为工期和总浮动 TF；虚箭线为零工期虚活动，表示跨岗位或多项紧前的逻辑关系；粗线为关键路径（TF = 0）。起点事件 1 为状态日后第 52 个工作日，终点为 1.4.1-A 完成事件。全图按工作日分 4 段，相邻两段有约 1 个工作日重叠。各活动的 ES、EF、LS、LF、TF、FF 见网络图后的时间参数表，i→j 为图中事件编号。")
+    set_text(note, "AOA 采用双代号连通时标网络图：横轴为累计工作日，每个岗位一条泳道并标出负责人；圆圈为事件，编号按发生时间排序；实箭线为有工期的活动，箭线上方为活动编号，下方为工期和总浮动 TF；虚箭线为零工期虚活动，表示跨岗位或多项紧前的逻辑关系；距离较远的虚活动不画长斜线，只在终点事件旁画短引线并标“自 N”，表示来自事件 N，完整关系见虚活动表；粗线为关键路径（TF = 0）。起点事件 1 为状态日后第 52 个工作日，终点为 1.4.1-A 完成事件。全图按工作日分 4 段，相邻两段有约 1 个工作日重叠。各活动的 ES、EF、LS、LF、TF、FF 见网络图后的时间参数表，i→j 为图中事件编号。")
 
     # 1. 删除原逐行分解图，表格前补标题
     elems = list(body)
