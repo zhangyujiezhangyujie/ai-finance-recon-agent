@@ -55,11 +55,11 @@ FOOTER = {
 
 
 def entries():
-    """返回 (文件夹, 仓库路径)；T26 的文件夹为空字符串，即包根目录。"""
+    """返回 (文件夹, 仓库路径)。按用户要求不分子文件夹，全部放在同一文件夹；分组只用于 T26 清单。"""
     out = []
     for folder, _, rows in FOLDERS:
         for r in rows:
             for p in r[3]:
-                out.append((folder, p))
+                out.append(("", p))
     out.append(("", T26))
     return out
