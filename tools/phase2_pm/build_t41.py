@@ -3,6 +3,11 @@ import json
 import sys
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
+
 sys.path.insert(0, str(Path(__file__).parent))
 from docgen import Doc
 
@@ -44,6 +49,57 @@ def level(p, cost, days):
 
 emv_total = sum(r[2] * r[3] for r in RISKS)
 
+TMP = ROOT / "tmp" / "t41"
+TMP.mkdir(parents=True, exist_ok=True)
+font_manager.fontManager.addfont("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
+plt.rcParams["font.family"] = "WenQuanYi Zen Hei"
+plt.rcParams["axes.unicode_minus"] = False
+
+
+def draw_matrix(path):
+    """概率—影响矩阵：横轴成本影响，纵轴概率，按 EMV 等值线分高、中、低区。"""
+    fig, ax = plt.subplots(figsize=(7.2, 4.8), dpi=200)
+    xs = [x / 10 for x in range(20, 141)]
+    ax.fill_between(xs, [1.0 / x for x in xs], [0] * len(xs), color="#ffffff")
+    ax.fill_between(xs, [2.5 / x for x in xs], [1.0 / x for x in xs], color="#e6e6e6")
+    ax.fill_between(xs, [0.45] * len(xs), [2.5 / x for x in xs], color="#bfbfbf")
+    ax.plot(xs, [1.0 / x for x in xs], color="black", linewidth=0.8, linestyle="--")
+    ax.plot(xs, [2.5 / x for x in xs], color="black", linewidth=0.8)
+    groups = {}
+    for r in RISKS:
+        key = (r[3], r[2])
+        groups.setdefault(key, []).append(r)
+    for (cost, p), rs in groups.items():
+        x = cost / 1000
+        filled = any(int(r[4]) >= 5 for r in rs)
+        if filled:
+            ax.plot(x, p, marker="s", markersize=7, color="black")
+        else:
+            ax.plot(x, p, marker="o", markersize=6, markerfacecolor="white", markeredgecolor="black")
+        label = "、".join(r[0] for r in rs)
+        ax.annotate(label, (x, p), xytext=(6, 4), textcoords="offset points", fontsize=9)
+    ax.text(13.6, 0.035, "低：EMV < 1,000", ha="right", fontsize=8.5)
+    ax.text(13.6, 0.105, "中：1,000 ≤ EMV < 2,500", ha="right", fontsize=8.5)
+    ax.text(13.6, 0.40, "高：EMV ≥ 2,500", ha="right", fontsize=8.5)
+    ax.set_xlim(2, 14)
+    ax.set_ylim(0, 0.45)
+    ax.set_xlabel("成本影响（千元）")
+    ax.set_ylabel("发生概率")
+    ax.set_yticks([0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45])
+    ax.set_yticklabels([f"{int(v * 100)}%" for v in ax.get_yticks()])
+    ax.plot([], [], marker="s", color="black", linestyle="", label="工期影响 ≥ 5 个工作日（按规则直接定为高）")
+    ax.plot([], [], marker="o", markerfacecolor="white", markeredgecolor="black", linestyle="", label="工期影响 < 5 个工作日")
+    ax.legend(loc="upper left", fontsize=8, frameon=True, edgecolor="black", framealpha=1)
+    for side in ax.spines.values():
+        side.set_color("black")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+fig_matrix = TMP / "t41_pi_matrix.png"
+draw_matrix(fig_matrix)
+
 doc = Doc("软件项目管理计划")
 doc.title("软件项目管理计划", [
     "项目名称：AI财务票据整理与异常对账智能体",
@@ -63,7 +119,7 @@ doc.table(("表 1-1", "编制依据"), ["编号", "文档", "版本", "本计划
     ["T13 / T14", "WBS 定稿 / WBS 字典", "V2.0 / v2.0", "59 个工作包，基线 FinAgent-WBS-BL-2.0"],
     ["T15 / T16", "活动清单 / AOA 网络图", "V2.1", "28 项已完成活动实绩、61 项剩余活动 PERT 工期与关键路径"],
     ["T17", "职责分工表", "v1.0", "工作包级 RACI（第 2 版未改）"],
-    ["T18 / T23", "商业论证 / NPV、ROI 与回收期", "v2.0", "按新总预算复算的投资回报"],
+    ["T18 / T23", "商业论证 / NPV、ROI 与回收期", "v2.0 / v2.1", "按新总预算复算的投资回报；回收期图"],
     ["T19 / T28", "基准甘特图 / 跟踪甘特图", "V0.2 / V2.2", "原进度基准；状态日实际进度"],
     ["T20", "里程碑列表", "v2.0", "MS0–MS6 更新日期与偏差"],
     ["T21 / T22", "成本估计 / 成本预算", "V2.1 / V2.2", "新成本基准 494,510.06 元、月度基准"],
@@ -77,7 +133,7 @@ doc.table(("表 1-1", "编制依据"), ["编号", "文档", "版本", "本计划
 doc.h1("二、版本记录")
 doc.table(None, ["版本", "日期", "修改内容", "修改人"], [
     ["v1.0", "2026-11-15", "初稿。整合各子计划；范围、质量两章采用 C 的协助稿 v0.13 并按最新基线更新；新编风险登记册", "项目经理"],
-    ["v2.0", "2026-12-01", "阶段二修订：新增 3.4 状态日绩效与修订要点；目标、阶段与关键数字按 T02 v2.5 更新；第四章并入 T39 资源计划；范围基线改为 SRS v2.1、WBS V2.0；进度基准改为 T35 组合 1（项目结束 2027-06-11），列出压缩方案比较；成本基准改为 494,510.06 元、总预算 543,961.07 元，增加挣值与储备动用；质量章引用 T38 并补充 CR-01 与 QA2 要求；风险登记册新增 R12–R15 并重评 R01–R11；新增变更记录表", "项目经理；C 协助第五、八章"],
+    ["v2.0", "2026-12-01", "阶段二修订：新增 3.4 状态日绩效与修订要点；目标、阶段与关键数字按 T02 v2.5 更新；第四章并入 T39 资源计划；范围基线改为 SRS v2.1、WBS V2.0；进度基准改为 T35 组合 1（项目结束 2027-06-11），列出压缩方案比较；成本基准改为 494,510.06 元、总预算 543,961.07 元，增加挣值与储备动用；质量章引用 T38 并补充 CR-01 与 QA2 要求；风险登记册新增 R12–R15 并重评 R01–R11，增加概率—影响矩阵（图 11-1）；新增变更记录表", "项目经理；C 协助第五、八章"],
 ], widths=[1, 1.5, 7, 1.8])
 
 doc.h1("三、项目概述")
@@ -347,6 +403,8 @@ rows.append(["R10", "关键路径延误累计超出纠偏能力，MS6 无法在 
 rows.append(["R11", "财务数据泄露或违规使用，甲方不批准部署", "5%", "—", "—", "—", "低", "技术负责人", "持续，以规避为主"])
 rows.append(["合计", "R01–R09、R12–R15 期望损失", "", "", "", f"{emv_total:,.0f}", "", "", ""])
 doc.table(("表 11-1", "风险评估"), ["编号", "风险", "概率", "成本影响", "工期", "EMV", "等级", "责任人", "状态"], rows, widths=[0.8, 4, 0.8, 1.1, 0.7, 0.9, 0.7, 1.3, 1.9], font=8, align="clcrcrccl", bold_rows=(len(rows),))
+doc.image(fig_matrix, 15, ("图 11-1", "概率—影响矩阵（R01–R09、R12–R15）"))
+doc.p("图中实线为 EMV = 2,500 元等值线，虚线为 EMV = 1,000 元等值线，线上方为更高等级。R03、R07、R13 落在高区；R06 的 EMV 为 1,500 元，但工期影响 5 个工作日，按分级规则定为高；R01、R02、R04、R14 为中；R05、R08、R09、R12、R15 为低。R10 无单独成本影响、以工期计，按高风险管理；R11 概率 5%，以规避为主，均不在图中标出。")
 doc.p(f"说明：期望损失合计 {emv_total:,.0f} 元，超过 CR-01 应急储备 1,018.75 元的部分在风险发生时按 MR-02 规则逐笔申请管理储备，管理储备余额 49,451.01 元足以覆盖。R10 不单独计 EMV；R11 以规避为主，全部使用虚构数据。")
 doc.table(("表 11-2", "风险应对（第 2 版重点）"), ["编号", "策略", "应对措施", "触发条件"], [
     ["R01", "减轻", "OCR 返工已完成；5.3.2 前用 200 张样本复测，低置信度字段标为待核对", "5.3.2 前抽测 Q-1 < 95% 或 Q-2 < 98%"],
