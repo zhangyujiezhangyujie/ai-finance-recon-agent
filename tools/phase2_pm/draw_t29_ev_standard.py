@@ -104,7 +104,7 @@ C_NB = "#8E44AD"
 C_K = "#444444"
 
 fig, ax = plt.subplots(figsize=(15, 8.6), dpi=160)
-fig.subplots_adjust(left=0.08, right=0.83, top=0.91, bottom=0.21)
+fig.subplots_adjust(left=0.08, right=0.83, top=0.91, bottom=0.24)
 x0 = N(D("2026-11-25"))
 x1 = N(D("2027-07-25"))
 
@@ -115,8 +115,11 @@ ax.text(N(D("2027-01-10")), BAC + MR0 / 2, "MR 管理储备", fontsize=13, fontw
         va="center", color="#333333")
 
 # vertical lines
-for xd in (STATUS, END_PLAN, END_EST):
-    ax.vlines(N(xd), 0, BAC + MR0 + 25000, color=C_K, lw=2.4, linestyles=(0, (5, 4)), zorder=1)
+VTOP = 512000
+for xd, col, txt, ha in ((STATUS, "#C0392B", "状态日\n2027-02-19", "center"), (END_PLAN, C_K, "原计划完工\n2027-05-31", "right"), (END_NEW, C_NB, "批准完工（T35）\n2027-06-11", "left"), (END_EST, C_K, "不压缩外推完工\n2027-07-13", "left")):
+    ax.vlines(N(xd), 0, VTOP, color=col, lw=2.0, linestyles=(0, (5, 4)), zorder=1)
+    dx = {"center": 0, "right": 1.5, "left": -1.5}[ha]
+    ax.text(N(xd) + dx, VTOP + 3000, txt, fontsize=11, color=col, ha=ha, va="bottom", linespacing=1.3)
 
 # curves
 LS_F = (0, (4, 2.5))
@@ -158,11 +161,10 @@ ax.text(xv + 3, (BAC + EAC) / 2, "VAC", fontsize=13, fontweight="bold", color=C_
 
 # axes
 ax.set_xlim(x0, x1)
-ax.set_ylim(0, 540000)
-ax.set_xticks([N(STATUS), N(END_PLAN), N(END_EST)])
-ax.set_xticklabels(["状态日\n2027-02-19", "计划完工\n2027-05-31", "预计完工\n2027-07-13"], fontsize=12)
-for lab, col in zip(ax.get_xticklabels(), ["#C0392B", C_K, C_K]):
-    lab.set_color(col)
+ax.set_ylim(0, 570000)
+ax.xaxis.set_major_locator(mdates.MonthLocator())
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+ax.tick_params(axis="x", labelsize=12)
 ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, p: f"{v/10000:.0f}"))
 ax.set_ylabel("累计金额（万元）", fontsize=12)
 ax.set_xlabel("时间", fontsize=12)
@@ -175,8 +177,9 @@ ax.legend(loc="upper left", fontsize=11, frameon=True, framealpha=0.95,
           bbox_to_anchor=(0.01, 0.75), handlelength=4)
 
 note = ("PV 194,023.44　EV 155,218.75　AC 178,501.56　SV = EV-PV = -38,804.69（SPI 0.80）　CV = EV-AC = -23,282.81（CPI 0.87）\n"
-        "BAC 417,375.00　EAC = BAC÷CPI = 479,981.25　VAC = BAC-EAC = -62,606.25　MR 41,737.50　预计完工 = 119÷SPI ≈ 149 工作日 → 2027-07-13（单位：元）\n"
-        "紫色点线为 MR-02 批准新基准 PV（BAC 494,510.06，06-11 完工，含 CR-01 与组合 1 赶工/测试费用）；EV、AC 状态日前为实绩，虚线为按 SPI、CPI 外推的预测。")
+        "BAC 417,375.00　EAC = BAC÷CPI = 479,981.25　VAC = BAC-EAC = -62,606.25　MR 41,737.50　不压缩外推完工 = 119÷SPI ≈ 149 工作日 → 2027-07-13（单位：元）\n"
+        "紫色点线为 MR-02 批准新基准 PV（BAC 494,510.06，06-11 完工，含 CR-01 与组合 1 赶工/测试费用）；EV、AC 状态日前为实绩，虚线为按 SPI、CPI 外推的预测。\n"
+        "07-13 是不采取压缩时的外推，批准的更新基准完工日为 06-11。")
 fig.text(0.08, 0.025, note, fontsize=10.5, color="#333333", va="bottom", linespacing=1.7)
 fig.savefig(out, dpi=160)
 print("ok")

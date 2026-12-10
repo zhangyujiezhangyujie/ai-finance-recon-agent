@@ -259,6 +259,174 @@ def draw(rem, finish, ds):
     return im, tiles, nodes, acts, dummies, number
 
 
+CRIT = "#c0392b"
+NORM = "#2e5d8a"
+DUMMY = "#7a8a99"
+LANE_FILL = ["#f6f9fc", "#ffffff"]
+
+
+def render_tiles(rem, finish, ds, mono=True):
+    """2026-12-10：每一段单独绘制，活动标签放在本段可见箭线的中点，不再被拼接处截断。
+    mono=True 为黑白版（项目经理 2026-12-10 要求 AOA 保持黑白），mono=False 为彩色版。"""
+    CRIT = "black" if mono else globals()["CRIT"]
+    NORM = "black" if mono else globals()["NORM"]
+    DUMMY = "black" if mono else globals()["DUMMY"]
+    LANE_FILL = ["#ffffff", "#ffffff"] if mono else globals()["LANE_FILL"]
+    nodes, acts, dummies, number, start, final = build_network(rem)
+    height = TOP + LH * len(LANES) + 40
+    fs = ImageFont.truetype(FONT, 19)
+    f = ImageFont.truetype(FONT, 22)
+    shift_t = {}
+    by_lane = {}
+    for i, n in enumerate(nodes):
+        by_lane.setdefault(n["lane"], []).append(i)
+    for lane, ids in by_lane.items():
+        prev = None
+        for i in sorted(ids, key=lambda k: nodes[k]["t"]):
+            t = nodes[i]["t"]
+            if prev is not None and (t - prev) * PX < 2 * R + 6:
+                t = prev + (2 * R + 6) / PX
+            shift_t[i] = t
+            prev = t
+    crit_nodes = set()
+    for v in acts:
+        if v["TF"] == 0:
+            crit_nodes.add(v["from"])
+            crit_nodes.add(v["to"])
+    tiles = []
+    for k, (a, b) in enumerate(WINDOWS, 1):
+        width = LEFT + int((b - a) * PX)
+        im = Image.new("RGB", (width, height), "white")
+        dr = ImageDraw.Draw(im)
+
+        def X(t):
+            return LEFT + (t - a) * PX
+
+        def Y(lane):
+            if lane is None:
+                return TOP - 45
+            return TOP + LH * LANES.index(lane) + LH // 2
+
+        def pos(i):
+            return X(shift_t[i]), Y(nodes[i]["lane"])
+
+        for j in range(len(LANES)):
+            y0 = TOP + LH * j
+            dr.rectangle((0, y0, width, y0 + LH), fill=LANE_FILL[j % 2])
+            dr.line((0, y0, width, y0), fill="#d5dde6")
+        for t in range(52, 128, 2):
+            if a - 0.3 <= t <= b + 0.3:
+                dr.line((X(t), TOP - 70, X(t), height - 20), fill="#e3e8ee")
+                if X(t) - 32 < LEFT or X(t) + 32 > width:
+                    continue
+                dr.text((X(t), 8), str(t), font=fs, fill="#333333", anchor="mt")
+                dr.text((X(t), 30), ds(t)[5:], font=fs, fill="#333333", anchor="mt")
+
+        def arrow(x1, y1, x2, y2, w, col, dashed=False):
+            L = math.hypot(x2 - x1, y2 - y1)
+            if L < 2 * R + 2:
+                return
+            ux = (x2 - x1) / L
+            uy = (y2 - y1) / L
+            sx = x1 + ux * R
+            sy = y1 + uy * R
+            ex = x2 - ux * R
+            ey = y2 - uy * R
+            if dashed:
+                n = max(1, int(math.hypot(ex - sx, ey - sy) // 10))
+                for q in range(n):
+                    a0 = q / n
+                    a1 = (q + 0.55) / n
+                    dr.line((sx + (ex - sx) * a0, sy + (ey - sy) * a0, sx + (ex - sx) * a1, sy + (ey - sy) * a1), fill=col, width=w)
+            else:
+                dr.line((sx, sy, ex, ey), fill=col, width=w)
+            hx = ex - ux * 13
+            hy = ey - uy * 13
+            px = -uy * 5.5
+            py = ux * 5.5
+            dr.polygon([(ex, ey), (hx + px, hy + py), (hx - px, hy - py)], fill=col)
+
+        stubs = {}
+        for s_, e_ in dummies:
+            x1, y1 = pos(s_)
+            x2, y2 = pos(e_)
+            bold = s_ in crit_nodes and e_ in crit_nodes and abs(nodes[s_]["t"] - nodes[e_]["t"]) < 1e-6
+            if nodes[s_]["lane"] != nodes[e_]["lane"] and nodes[s_]["lane"] is not None and abs(x2 - x1) > 1.2 * PX:
+                stubs.setdefault(e_, []).append(s_)
+                continue
+            arrow(x1, y1, x2, y2, 3 if bold else 1, CRIT if bold else DUMMY, dashed=True)
+        for e_, srcs in stubs.items():
+            x2, y2 = pos(e_)
+            label = "自 " + "、".join(str(number[q]) for q in sorted(srcs, key=lambda q: number[q]))
+            sx = x2 - 22
+            sy = y2 - 68
+            arrow(sx, sy, x2, y2, 1, DUMMY, dashed=True)
+            tw = dr.textlength(label, font=fs)
+            if sx - 4 - tw >= LEFT + 4:
+                dr.text((sx - 4, sy), label, font=fs, fill="#555555", anchor="rm")
+            else:
+                dr.text((sx + 6, sy - 8), label, font=fs, fill="#555555", anchor="lm")
+        placed = {}
+        for v in acts:
+            x1, y1 = pos(v["from"])
+            x2, y2 = pos(v["to"])
+            crit = v["TF"] == 0
+            col = CRIT if crit else NORM
+            arrow(x1, y1, x2, y2, 4 if crit else 2, col)
+            vis_l = max(x1, LEFT + 2)
+            vis_r = min(x2, width - 2)
+            if vis_r - vis_l < 30:
+                continue
+            mx = (vis_l + vis_r) / 2
+            for txt, base, key, step in [(v["id"], y1 - 26, "t", -22), (f"{v['dur']}日 TF{v['TF']:g}", y1 + 40, "b", 22)]:
+                wtxt = dr.textlength(txt, font=fs)
+                cx = min(max(mx, LEFT + wtxt / 2 + 4), width - wtxt / 2 - 4)
+                left_x = cx - wtxt / 2
+                used = placed.setdefault((v["role"], key), [])
+                level = 0
+                while any(lv == level and left_x < rx + 10 and lx_ < left_x + wtxt + 10 for lx_, rx, lv in used):
+                    level += 1
+                used.append((left_x, left_x + wtxt, level))
+                dr.text((cx, base + step * level), txt, font=fs, fill=col if crit else "#222222", anchor="ms")
+        for i, n in enumerate(nodes):
+            x, y = pos(i)
+            if x < LEFT - R or x > width + R:
+                continue
+            c_ = CRIT if i in crit_nodes else NORM
+            w = 3 if i in crit_nodes else 2
+            dr.ellipse((x - R, y - R, x + R, y + R), outline=c_, fill="white", width=w)
+            dr.text((x, y), str(number[i]), font=fs, fill="#222222", anchor="mm")
+        x, y = pos(start)
+        if LEFT <= x <= width:
+            dr.text((x + R + 4, y - 9), "起点（状态日后第 52 个工作日）", font=fs, fill="#222222")
+        dr.rectangle((0, 0, LEFT - 4, height), fill="white")
+        dr.text((8, 8), f"工作日（{k}/{len(WINDOWS)}）", font=fs, fill="black")
+        dr.text((8, 30), "日期", font=fs, fill="black")
+        dr.text((8, TOP - 55), "起点", font=fs, fill="black")
+        for j, lane in enumerate(LANES):
+            y0 = TOP + LH * j
+            dr.rectangle((0, y0, LEFT - 4, y0 + LH), fill=LANE_FILL[j % 2])
+            dr.line((0, y0, width, y0), fill="#d5dde6")
+            dr.text((8, y0 + 32), LANE_NAME[lane], font=f, fill="black" if mono else "#1f3a5f")
+            dr.text((8, y0 + 64), "借调人员" if lane == "QA2" else OWNER[lane], font=f, fill="#333333")
+        dr.line((LEFT - 4, 0, LEFT - 4, height), fill="black" if mono else "#1f3a5f", width=2)
+        if k < len(WINDOWS):
+            dr.text((width - 8, height - 8), f"接第 {k + 1} 段 →", font=fs, fill="#555555", anchor="rd")
+        if k > 1:
+            dr.text((LEFT + 8, height - 8), f"← 接第 {k - 1} 段", font=fs, fill="#555555", anchor="ld")
+        lg_y = height - 22
+        lx0 = LEFT + 260 if k > 1 else LEFT + 20
+        dr.line((lx0, lg_y, lx0 + 40, lg_y), fill=CRIT, width=4)
+        dr.text((lx0 + 48, lg_y), "粗线：关键活动（TF = 0）" if mono else "关键活动（TF = 0）", font=fs, fill="#222222", anchor="lm")
+        dr.line((lx0 + 260, lg_y, lx0 + 300, lg_y), fill=NORM, width=2)
+        dr.text((lx0 + 308, lg_y), "细线：非关键活动" if mono else "非关键活动", font=fs, fill="#222222", anchor="lm")
+        for q in range(4):
+            dr.line((lx0 + 450 + q * 10, lg_y, lx0 + 455 + q * 10, lg_y), fill=DUMMY, width=1)
+        dr.text((lx0 + 498, lg_y), "虚线：虚活动" if mono else "虚活动", font=fs, fill="#222222", anchor="lm")
+        tiles.append(im)
+    return tiles
+
+
 if __name__ == "__main__":
     rem, finish, ds = load()
     out = ROOT / "tmp" / "t16"
