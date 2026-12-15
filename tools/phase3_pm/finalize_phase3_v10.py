@@ -14,7 +14,7 @@ from docgen import PROJECT, Doc, _font
 ROOT = Path(__file__).resolve().parents[2]
 P3 = ROOT / "docs" / "阶段三"
 DATE = "2026-12-15"
-WHO = "张雨杰（项目经理）"
+WHO = "张雨杰（项目经理）"  # 定稿行修改人已按 12-15 用户要求改为各文档负责组员
 
 
 def paragraphs(doc):
