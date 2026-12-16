@@ -1,0 +1,149 @@
+{
+  "version": "V0.1",
+  "compiled_date": "2026-12-16",
+  "compiler": "邓皓天（成员D）",
+  "recipient": "成员B",
+  "reporting_period": {
+    "start": "2027-02-15",
+    "end": "2027-02-19",
+    "workdays": [
+      48,
+      49,
+      50,
+      51,
+      52
+    ],
+    "status_date": "2027-02-19",
+    "previous_workday": "2027-02-04"
+  },
+  "baseline": {
+    "BAC_cents": 41737500,
+    "total_budget_cents": 45911250,
+    "workdays": 119
+  },
+  "cumulative_metrics_cents": {
+    "PV": 19402344,
+    "EV": 15521875,
+    "AC": 17850156,
+    "BAC": 41737500,
+    "original_total_budget": 45911250,
+    "SV": -3880469,
+    "CV": -2328281,
+    "EAC": 47998125,
+    "ETC": 30147969,
+    "VAC": -6260625
+  },
+  "ratios": {
+    "SPI": "0.80",
+    "CPI_exact": "20/23",
+    "CPI_display": "0.8696",
+    "TCPI_BAC_display": "1.0975"
+  },
+  "duration_forecast": {
+    "exact_workdays": "148.75",
+    "rounded_workdays": 149,
+    "finish": "2027-07-13"
+  },
+  "week": {
+    "PV_cents": 1713480,
+    "EV_cents": null,
+    "AC_cents": null,
+    "missing_reason": "无周初累计EV/AC及分日成本记录，依据G6和T46只列状态日累计值",
+    "daily_pv": [
+      {
+        "date": "2027-02-15",
+        "workday": 48,
+        "labor_cents": 355663,
+        "other_cents": 35714,
+        "reserve_cents": 19569,
+        "pv_cents": 410946,
+        "cumulative_pv_cents": 18099810
+      },
+      {
+        "date": "2027-02-16",
+        "workday": 49,
+        "labor_cents": 193163,
+        "other_cents": 35714,
+        "reserve_cents": 11444,
+        "pv_cents": 240321,
+        "cumulative_pv_cents": 18340131
+      },
+      {
+        "date": "2027-02-17",
+        "workday": 50,
+        "labor_cents": 355663,
+        "other_cents": 35714,
+        "reserve_cents": 19569,
+        "pv_cents": 410946,
+        "cumulative_pv_cents": 18751077
+      },
+      {
+        "date": "2027-02-18",
+        "workday": 51,
+        "labor_cents": 355663,
+        "other_cents": 35714,
+        "reserve_cents": 19569,
+        "pv_cents": 410946,
+        "cumulative_pv_cents": 19162023
+      },
+      {
+        "date": "2027-02-19",
+        "workday": 52,
+        "labor_cents": 193163,
+        "other_cents": 35714,
+        "reserve_cents": 11444,
+        "pv_cents": 240321,
+        "cumulative_pv_cents": 19402344
+      }
+    ]
+  },
+  "prior_cumulative_pv_cents": 17688864,
+  "activity_counts": {
+    "已完成": 28,
+    "进行中": 2,
+    "未开始": 8
+  },
+  "not_yet_due": 43,
+  "completed_this_week": [],
+  "in_progress": [
+    {
+      "id": "4.1.3-S",
+      "percent": "68%",
+      "note": "1/28–1/29 开工；后端（二）2/1–2/4 请假、春节后推迟 2 天返岗（R06）；2/19 续做。台账模板规则待业务代表澄清"
+    },
+    {
+      "id": "4.1.5-S",
+      "percent": "45%",
+      "note": "自测关键字段准确率约 90%，低于 Q-2 的 98%，返工图像预处理和字段规则（R01）"
+    }
+  ],
+  "approval_status_at_report_date": {
+    "CR-01": "待批准",
+    "MR-01": "待批准",
+    "T35组合1": "待批准",
+    "MR-02": "待批准"
+  },
+  "proposed_plan": {
+    "cost_baseline_cents": 49451006,
+    "management_reserve_cents": 4945101,
+    "total_budget_cents": 54396107,
+    "additional_budget_cents": 8484857,
+    "finish": "2027-06-11",
+    "workdays": 127,
+    "effective_after_approval": "2027-02-22"
+  },
+  "image_files": [
+    "docs\\阶段三\\T49附_T28跟踪甘特图_第1页.png",
+    "docs\\阶段三\\T49附_T28跟踪甘特图_第2页.png"
+  ],
+  "source_sha256": {
+    "docs/项目假设表.docx": "64df5833873398d17be3aaa81137a947f3fb46db5bdd240b40e2917d64687315",
+    "docs/阶段三/T46_沟通管理计划.docx": "1a30e597b1df52c031dfc1124120a486c13ca2a0db8844bd105414973a44e916",
+    "docs/阶段二/T28_跟踪甘特图.docx": "8d6a0686b2f5925bf08507b4811e7b189a226227365031953dbf2ae8a570acdc",
+    "docs/阶段二/T28附_状态日活动实际进度方案.docx": "61a1f512192e3c281f6de7f46657faacbf6dc5accd058877be75ff82423c4642",
+    "docs/T29_挣值分析.docx": "882a016e278c3fc3b9833a8ffca17d2abf18f73785fc45ed73c489a354c3a545",
+    "docs/阶段二/D阶段1交接数据.json": "78b9f061368a64d7c35c74478d82e5bd8fc6a741ded862fd8366223b723a33ad",
+    "docs/阶段二/D阶段2交接数据.json": "d7909ccb4611fbd7c53c04e31f18a590816dddc13f07105b4c9fd454ef539828"
+  },
+  "monetary_unit": "integer cents; display yuan"
+}
